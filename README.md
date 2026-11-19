@@ -10,7 +10,7 @@ Explore interactive catalog, product and change views. Analyze available commerc
 and search performance, review image and taxonomy issues, and prepare supported catalog improvement jobs. Use the configured approval policy, then check actual progress and saved results.
 
 The plugin connects to your authorized WISEPIM project and combines a remote MCP
-connection with seventeen reusable skills maintained in the
+connection with eighteen reusable skills maintained in the
 [public WISEPIM skills repository](https://github.com/lldiegon/wisepim-skills).
 
 ## Release status
@@ -19,7 +19,7 @@ This source package targets `https://wisepim.com/mcp`. The URL is a deployment
 contract, not evidence that the service is live or that this plugin has been
 approved by Anthropic. Live connection, OAuth, end-to-end workflow, and directory
 review must be verified before release.
-Version `0.3.2` includes seventeen skills for the matching 53-tool MCP service
+Version `0.4.0` includes eighteen skills for the matching 55-tool MCP service
 contract. Installing instructions alone does not connect an account.
 
 ## What you can do
@@ -39,6 +39,10 @@ contract. Installing instructions alone does not connect an account.
 - Review channel readiness: compare available product evidence with requirements
   you supply and explain missing or unverified information. The result is a gap
   review, not channel certification or automatic publishing.
+- Add new products and data model records: categories, attribute groups,
+  attributes, option lists and values, product families and their attributes.
+  One ordered proposal is validated against your catalog before anything is
+  created, then applied together under the connection’s approval policy.
 
 Examples: “Help me get my catalog set up”; “Research missing facts for these
 products”; “Prepare Dutch descriptions for my review”; “Use available search
@@ -48,13 +52,13 @@ project and product selection.
 
 ## Catalog workflows
 
-Seventeen bundled skills cover guided account setup, catalog quality, product web research, research-backed native enrichment, translation, bulk text cleanup, commerce analysis, selected-product SEO evidence and opportunity planning, supplier documents, images, taxonomy, prompts/settings, channel issues and native improvement jobs. The [canonical skill library](https://github.com/lldiegon/wisepim-skills) describes each workflow.
+Eighteen bundled skills cover guided account setup, adding products and data model records, catalog quality, product web research, research-backed native enrichment, translation, bulk text cleanup, commerce analysis, selected-product SEO evidence and opportunity planning, supplier documents, images, taxonomy, prompts/settings, channel issues and native improvement jobs. The [canonical skill library](https://github.com/lldiegon/wisepim-skills) describes each workflow.
 
 Research is evidence-only and requires its own execution permission. Findings do not automatically replace catalog fields or images. Stored supplier documents use supported bounded extraction; unsupported PDF/OCR and new file imports remain in their native workflows. Supplier jobs operate on already imported rows. Image workflows assess stored evidence and can retrieve existing images through supported native jobs; MCP does not generate images, video or audio. Analytics reads persisted source evidence and reports mapping/coverage limits; it does not refresh providers or establish causal uplift.
 
 Choose the declared job tool family and get a planning-only estimate before preparing a job. Gap filling, missing-image retrieval, category mapping, ad preparation and supplier completion each have separate typed estimate, preview and start tools. A catalog-job budget is an admission estimate ceiling, not a hard final-spend cap. Native job field policies and review gates remain authoritative after launch; the plugin does not expose arbitrary automation, bypass a gate or publish products. Track actual task/run receipts and reread saved products before claiming completion.
 
-Each durable preview identifies its matching `apply_tool` from twelve declared executors. Execution accepts only the frozen `change_id`; a receipt cannot select a different operation or introduce another tool. The expanded package uses explicit catalog, quality, task, settings, prompts and analytics reads; catalog/settings/prompt writes under the configured approval policy; and enrichment, research and catalog-job execution. Existing grants do not gain new scopes automatically. Reconnect and consent only to the operations needed for your account and workflows.
+Each durable preview identifies its matching `apply_tool` from thirteen declared executors. Execution accepts only the frozen `change_id`; a receipt cannot select a different operation or introduce another tool. The expanded package uses explicit catalog, quality, task, settings, prompts and analytics reads; catalog/settings/prompt writes and new products and data model records (`catalog:create`) under the configured approval policy; and enrichment, research and catalog-job execution. Existing grants do not gain new scopes automatically. Reconnect and consent only to the operations needed for your account and workflows.
 
 ## Connect and use
 

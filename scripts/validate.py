@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_SKILLS = {
     'start-with-wisepim',
+    'add-catalog-records',
     'analyze-commerce-performance',
     'assess-product-images',
     'catalog-quality-audit',
