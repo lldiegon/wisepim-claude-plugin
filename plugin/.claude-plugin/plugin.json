@@ -1,6 +1,6 @@
 {
   "name": "wisepim",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Set up WISEPIM, research product facts, enrich and translate content, and run bounded catalog workflows with configurable approval.",
   "author": {
     "name": "WISEPIM",
@@ -24,8 +24,5 @@
   "mcpServers": "./.mcp.json",
   "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://wisepim.com/privacy",
-  "displayName": "WISEPIM",
-  "supportUrl": "https://wisepim.com/contact",
-  "documentationUrl": "https://github.com/lldiegon/wisepim-claude-plugin#readme",
-  "termsOfServiceUrl": "https://wisepim.com/terms"
+  "displayName": "WISEPIM"
 }

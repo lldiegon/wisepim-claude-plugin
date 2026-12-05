@@ -19,7 +19,7 @@ This source package targets `https://wisepim.com/mcp`. The URL is a deployment
 contract, not evidence that the service is live or that this plugin has been
 approved by Anthropic. Live connection, OAuth, end-to-end workflow, and directory
 review must be verified before release.
-Version `0.3.2` includes seventeen skills for the matching 53-tool MCP service
+Version `0.3.3` includes seventeen skills for the matching 53-tool MCP service
 contract. Installing instructions alone does not connect an account.
 
 ## What you can do
@@ -168,6 +168,8 @@ this public source or the installable package.
 
 Report package issues in this repository without credentials or customer records.
 WISEPIM account and product information is available at [wisepim.com](https://wisepim.com).
+For account or service help, use [WISEPIM support](https://wisepim.com/contact). See the
+[privacy policy](https://wisepim.com/privacy) and [terms of service](https://wisepim.com/terms).
 The package and bundled skills are MIT licensed; access to the hosted WISEPIM
 service remains subject to the account's service agreement.
 

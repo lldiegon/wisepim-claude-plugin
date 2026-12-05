@@ -168,6 +168,17 @@ class PackagingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "privacy policy URL"):
             validate(self.destination)
 
+    def test_unrecognized_manifest_fields_are_refused(self):
+        self.commit_source()
+        sync(self.source, self.destination)
+        manifest_path = self.destination / ".claude-plugin/plugin.json"
+        manifest = json.loads(manifest_path.read_text())
+        for field in ("supportUrl", "documentationUrl", "termsOfServiceUrl"):
+            with self.subTest(field=field):
+                manifest_path.write_text(json.dumps({**manifest, field: "https://wisepim.com"}))
+                with self.assertRaisesRegex(ValueError, f"Unrecognized plugin.json field.*{field}"):
+                    validate(self.destination)
+
     def test_mcp_headers_or_destination_changes_refused(self):
         self.commit_source()
         sync(self.source, self.destination)

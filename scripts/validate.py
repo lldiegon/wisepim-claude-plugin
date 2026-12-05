@@ -29,6 +29,24 @@ EXPECTED_SKILLS = {
     'run-catalog-improvement-jobs',
 }
 
+# Claude Code plugin manifest fields this package uses, plus the two listing
+# fields only the plugin directory reads (icon, privacyPolicyUrl). Anything else
+# is reported by directory policy as an unrecognized field and blocks publishing.
+ALLOWED_MANIFEST_KEYS = {
+    "name",
+    "version",
+    "description",
+    "displayName",
+    "author",
+    "homepage",
+    "repository",
+    "license",
+    "keywords",
+    "mcpServers",
+    "icon",
+    "privacyPolicyUrl",
+}
+
 
 def payload_names(root):
     names = [".claude-plugin/plugin.json", ".claude-plugin/icon.png", ".mcp.json", "LICENSE", "README.md", "skills.lock.json"]
@@ -89,6 +107,9 @@ def validate(root=ROOT, preview=False, check_installable=True):
     manifest = json.loads((root / ".claude-plugin/plugin.json").read_text())
     if has_private_review_metadata(manifest):
         raise ValueError("Public source must not contain private review metadata")
+    unknown = sorted(set(manifest) - ALLOWED_MANIFEST_KEYS)
+    if unknown:
+        raise ValueError(f"Unrecognized plugin.json field(s) block directory publishing: {', '.join(unknown)}")
     if manifest.get("name") != "wisepim" or not re.fullmatch(r"\d+\.\d+\.\d+", manifest.get("version", "")):
         raise ValueError("Expected wisepim identity and explicit semantic version")
     if manifest.get("mcpServers") != "./.mcp.json":
