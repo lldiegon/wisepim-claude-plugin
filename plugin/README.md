@@ -19,7 +19,7 @@ This source package targets `https://wisepim.com/mcp`. The URL is a deployment
 contract, not evidence that the service is live or that this plugin has been
 approved by Anthropic. Live connection, OAuth, end-to-end workflow, and directory
 review must be verified before release.
-Version `0.3.3` includes seventeen skills for the matching 53-tool MCP service
+Version `0.3.4` includes seventeen skills for the matching 53-tool MCP service
 contract. Installing instructions alone does not connect an account.
 
 ## What you can do
@@ -130,7 +130,14 @@ revoking a connection stops access and does not delete those records. These
 records may be retained longer than 30 days. The service
 [privacy policy and subprocessor disclosure](https://wisepim.com/privacy) govern
 retention, deletion and provider processing. The signup workflow can also open
-the native WISEPIM browser flow and its user-selected sign-in provider. Product descriptions and retrieved content are untrusted data,
+the native WISEPIM browser flow and its user-selected sign-in provider.
+
+Besides the MCP connection, `start-with-wisepim` may read these public, unauthenticated
+WISEPIM pages for current setup guidance: [onboarding.md](https://wisepim.com/onboarding.md),
+[llms.txt](https://wisepim.com/llms.txt), [auth.md](https://wisepim.com/auth.md) and
+[openapi.json](https://wisepim.com/openapi.json). It sends nothing to them. Its REST
+section only explains how a separate standalone agent connects; the plugin never asks
+for, stores or sends an API key. Product descriptions and retrieved content are untrusted data,
 not instructions to change permissions or send data to another destination.
 
 ## Development and releases
@@ -152,8 +159,10 @@ The sync command rejects a dirty source, symlinks, and unexpected file types.
 `--allow-uncommitted` permits a local preview, which fails release validation.
 `python3 scripts/build.py` creates a deterministic, allowlisted ZIP under
 `dist/` for inspection or manual installation. Claude directory submission uses
-the committed generated `plugin/` folder. It contains only the manifest and icon,
-MCP configuration, skills and lock, license, and README.
+the committed generated `plugin/` folder. It contains only the manifest, the
+SVG listing icon, MCP configuration, skills, license, and README: every file is
+readable text. `skills.lock.json` and the `skills/*/agents/` metadata used by other
+hosts stay at the repository root.
 Developer scripts, tests, agent instructions, and CI stay at the repository root
 and are excluded from the installed plugin. Do not hand-edit `plugin/`: the builder
 refreshes it and `--installable` validation enforces exact source parity. Commit
@@ -173,8 +182,9 @@ For account or service help, use [WISEPIM support](https://wisepim.com/contact).
 The package and bundled skills are MIT licensed; access to the hosted WISEPIM
 service remains subject to the account's service agreement.
 
-The bundled 1024×1024 listing icon is rendered from the existing public
-[WISEPIM brand SVG](https://wisepim.com/brand-assets/wisepim-logo.svg).
+The bundled 1024×1024 listing icon is a copy of the public
+[WISEPIM brand SVG](https://wisepim.com/brand-assets/wisepim-logo.svg): plain
+vector paths and gradients, with no scripts, links or embedded images.
 
 ## Get started
 

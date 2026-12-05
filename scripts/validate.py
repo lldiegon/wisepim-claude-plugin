@@ -5,8 +5,8 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import struct
 from urllib.parse import urlsplit
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_SKILLS = {
@@ -49,9 +49,47 @@ ALLOWED_MANIFEST_KEYS = {
 
 
 def payload_names(root):
-    names = [".claude-plugin/plugin.json", ".claude-plugin/icon.png", ".mcp.json", "LICENSE", "README.md", "skills.lock.json"]
-    names.extend(path.relative_to(root).as_posix() for path in (root / "skills").rglob("*") if path.is_file())
+    """Runtime files only. The directory's security scan must be able to read
+    everything shipped, and installers need nothing else: skills.lock.json is
+    build provenance and skills/*/agents/ holds other hosts' metadata, so both
+    stay at the repository root."""
+    names = [".claude-plugin/plugin.json", ".claude-plugin/icon.svg", ".mcp.json", "LICENSE", "README.md"]
+    names.extend(
+        path.relative_to(root).as_posix()
+        for path in (root / "skills").rglob("*")
+        if path.is_file() and path.relative_to(root).parts[2:3] != ("agents",)
+    )
     return sorted(names)
+
+
+SVG_NS = "{http://www.w3.org/2000/svg}"
+SVG_ALLOWED_ELEMENTS = {"svg", "g", "path", "linearGradient", "radialGradient", "stop", "defs", "title", "desc"}
+
+
+def validate_icon(data):
+    """A plain vector SVG keeps the listing icon readable to the security scan."""
+    if len(data) >= 256 * 1024:
+        raise ValueError("Directory icon must be an SVG below 256 KiB")
+    text = data.decode("utf-8")
+    if re.search(r"<!|<\?xml-stylesheet|base64|javascript:", text, re.IGNORECASE):
+        raise ValueError("Directory icon must be a plain SVG without DOCTYPE, stylesheets or embedded data")
+    try:
+        svg = ElementTree.fromstring(text)
+    except ElementTree.ParseError as error:
+        raise ValueError("Directory icon must be well-formed SVG") from error
+    if svg.tag != SVG_NS + "svg":
+        raise ValueError("Directory icon must be an SVG document")
+    for element in svg.iter():
+        name = element.tag.removeprefix(SVG_NS)
+        if name not in SVG_ALLOWED_ELEMENTS:
+            raise ValueError(f"Directory icon must contain only vector shapes, not <{name}>")
+        for attribute in element.attrib:
+            local = attribute.rsplit("}", 1)[-1]
+            if local.lower().startswith("on") or local == "href":
+                raise ValueError("Directory icon must not contain event handlers or links")
+    width, height = svg.get("width"), svg.get("height")
+    if width != height or not (width or "").isdigit() or not 512 <= int(width) <= 2048:
+        raise ValueError("Directory icon must be square, 512 to 2048 pixels")
 
 
 def contained_file(root, name):
@@ -118,14 +156,9 @@ def validate(root=ROOT, preview=False, check_installable=True):
         raise ValueError("Public package needs its MIT license")
     if manifest.get("privacyPolicyUrl") != "https://wisepim.com/privacy":
         raise ValueError("Directory privacy policy URL is required")
-    if manifest.get("icon") != "./.claude-plugin/icon.png":
-        raise ValueError("Directory icon must be the bundled PNG")
-    icon = contained_file(root, ".claude-plugin/icon.png").read_bytes()
-    if len(icon) < 33 or icon[:8] != b"\x89PNG\r\n\x1a\n" or icon[12:16] != b"IHDR":
-        raise ValueError("Directory icon must be a PNG image")
-    width, height = struct.unpack(">II", icon[16:24])
-    if width != height or not 512 <= width <= 2048 or len(icon) >= 2_000_000:
-        raise ValueError("Directory icon must be square, 512 to 2048 pixels, and below 2 MB")
+    if manifest.get("icon") != "./.claude-plugin/icon.svg":
+        raise ValueError("Directory icon must be the bundled SVG")
+    validate_icon(contained_file(root, ".claude-plugin/icon.svg").read_bytes())
     config = json.loads((root / ".mcp.json").read_text())
     if set(config) != {"mcpServers"} or set(config["mcpServers"]) != {"wisepim"}:
         raise ValueError("Exactly one declared WISEPIM destination is allowed")
