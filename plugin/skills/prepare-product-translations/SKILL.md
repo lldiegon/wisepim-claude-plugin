@@ -1,6 +1,6 @@
 ---
 name: prepare-product-translations
-description: Prepare and track native WISEPIM product translations with explicit target locales, fields, frozen product selection and the configured approval policy.
+description: Translate product content by language and field. Preview the scope and estimated WISEPIM credits first.
 ---
 
 Coordinate translations through WISEPIM's native translation pipeline so project terminology, settings, permission checks and credit accounting remain authoritative.

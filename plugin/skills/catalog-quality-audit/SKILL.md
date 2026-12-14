@@ -1,6 +1,6 @@
 ---
 name: catalog-quality-audit
-description: Inspect a connected WISEPIM catalog for stored quality scores, missing product fields and translation gaps, and prioritize evidence-based improvements.
+description: Find missing product details and translations. Rank gaps using WISEPIM quality scores.
 ---
 
 Use this skill for a catalog quality review. It reads existing catalog evidence; it does not launch a fresh AI audit or authorize changes.

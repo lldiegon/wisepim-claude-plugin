@@ -1,7 +1,7 @@
 {
   "name": "wisepim",
-  "version": "0.4.0",
-  "description": "Create WISEPIM products and catalog records, review data quality, research product facts, and preview edits, enrichment and translation.",
+  "version": "0.4.1",
+  "description": "Find missing product data, enrich descriptions and translate your catalog in WISEPIM. Preview changes before you save them.",
   "author": {
     "name": "WISEPIM",
     "url": "https://wisepim.com"
@@ -11,10 +11,14 @@
   "license": "MIT",
   "keywords": [
     "product information management",
-    "catalog quality",
+    "PIM",
+    "product catalog",
+    "product data quality",
     "product enrichment",
+    "product descriptions",
     "product translation",
-    "ecommerce"
+    "ecommerce",
+    "product SEO"
   ],
   "privacyPolicyUrl": "https://wisepim.com/privacy",
   "displayName": "WISEPIM"

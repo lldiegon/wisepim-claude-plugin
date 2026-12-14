@@ -28,8 +28,10 @@ and connection guidance and retains the canonical first-action and verification
 instructions. For catalog creation, `claude/catalog-creation.md` supplies the
 proposal steps and field guide in place of external schema lookup. The project,
 duplicate checks and approval policy come from the pinned skill. Review both
-adaptations when syncing. Other skills ship verbatim. Rebuild and include
-the generated folder with each release.
+adaptations when syncing. The directory uses the descriptions in
+`claude/skill-descriptions.json` for all skills. Keep each description on one
+line and put the primary action first. Other skill bodies ship verbatim.
+Rebuild and include the generated folder with each release.
 
 Run `claude plugin validate ./plugin --profile directory` with a current Claude
 Code release. Local validation cannot establish live OAuth or directory approval.

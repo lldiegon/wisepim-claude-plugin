@@ -161,6 +161,31 @@ class PackagingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "symlink"):
             validate(self.destination)
 
+    def test_directory_descriptions_preserve_skill_names_and_bodies(self):
+        self.commit_source()
+        sync(self.source, self.destination)
+        descriptions = json.loads((self.destination / "claude/skill-descriptions.json").read_text())
+        with ZipFile(build(self.destination)) as archive:
+            for skill in EXPECTED_SKILLS:
+                name = f"skills/{skill}/SKILL.md"
+                header, body = archive.read(name).decode().split("\n---\n", 1)
+                self.assertEqual(header, f"---\nname: {skill}\ndescription: {descriptions[skill]}")
+                if name not in (ONBOARDING, CATALOG_CREATE):
+                    self.assertEqual(body, (self.source / name).read_text().split("\n---\n", 1)[1])
+
+    def test_missing_unsafe_or_multiline_directory_descriptions_are_refused(self):
+        self.commit_source()
+        sync(self.source, self.destination)
+        path = self.destination / "claude/skill-descriptions.json"
+        descriptions = json.loads(path.read_text())
+        key = "catalog-quality-audit"
+        del descriptions[key]
+        for value in (None, "Read example.org", "Audit records\ncontext: fork"):
+            with self.subTest(value=value):
+                path.write_text(json.dumps(descriptions if value is None else {**descriptions, key: value}))
+                with self.assertRaises(ValueError):
+                    build(self.destination)
+
     def test_onboarding_keeps_approval_and_scope_without_external_instructions(self):
         self.commit_source()
         sync(self.source, self.destination)

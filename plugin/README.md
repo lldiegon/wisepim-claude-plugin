@@ -1,9 +1,13 @@
 # WISEPIM for Claude
 
-Use Claude to review your WISEPIM product catalog, investigate missing facts,
-and prepare changes to product descriptions, attributes and translations.
-You can also compare stored sales and search data, inspect supplier documents
-and check whether products meet the channel requirements you provide.
+Start with a catalog question. Ask Claude to find products missing descriptions,
+check supplier details or spot gaps in a translation. Choose the products and
+fields you want to improve, then review the proposed scope and estimated
+credits before starting work in WISEPIM.
+
+You can also create products, categories and attributes together. WISEPIM
+checks up to 50 related records in a single proposal and applies your
+connection’s approval rules.
 
 ## Getting started
 
@@ -19,11 +23,13 @@ out of chat. Ask Claude to confirm the project before working with products.
 ## Try these requests
 
 - “Which WISEPIM project am I connected to, and what setup steps are left?”
-- “Check ten products for missing descriptions. Show their SKUs and recorded
-  quality scores. Leave the catalog unchanged.”
-- “For the first two products we just reviewed, preview a translation of the
-  descriptions into another configured language. Show the language and
-  estimated credits, then stop.”
+- “Find ten products missing descriptions. Show their SKUs and quality scores.
+  Leave my catalog unchanged.”
+- “Check the first two products for missing specifications and show me any
+  conflicting sources.”
+- “Find two products with English descriptions and no Dutch translation.
+  Preview translating those descriptions into Dutch. Show the estimated
+  credits, then stop.”
 - “Which of these products lack images? Show the evidence for each finding.”
 - “Preview a new Shirts category and a product with SKU SHIRT-001 in that
   category. Check for duplicates first and stop after the preview.”
@@ -31,9 +37,8 @@ out of chat. Ask Claude to confirm the project before working with products.
 ## Add products and catalog records
 
 You can create products, categories, attribute groups, attributes, option lists
-and values, product families and their attribute assignments. A proposal can
-contain up to 50 records. For example, a new product can use a category added
-earlier in the same proposal.
+and values, product families and their attribute assignments. For example,
+a new product can use a category added earlier in the same proposal.
 
 Creating records requires separate `catalog:create` permission and a project
 role that allows each requested change. Reconnect and grant that permission

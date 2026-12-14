@@ -1,6 +1,6 @@
 ---
 name: start-with-wisepim
-description: Guide WISEPIM account setup, confirm the project connected to Claude and help the user verify their first catalog result.
+description: Set up WISEPIM, confirm your connected project and check your first catalog result.
 ---
 
 # Get started with WISEPIM

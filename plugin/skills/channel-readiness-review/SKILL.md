@@ -1,6 +1,6 @@
 ---
 name: channel-readiness-review
-description: Review available WISEPIM product evidence against explicit sales-channel requirements and identify gaps without claiming export, publication or channel certification.
+description: Check products against your sales channel requirements and flag gaps before export.
 ---
 
 Produce a scoped readiness assessment, not a channel submission or compliance certificate. The existing catalog tools do not expose a definitive channel-validation or publishing API.

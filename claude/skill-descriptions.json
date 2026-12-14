@@ -1,0 +1,20 @@
+{
+  "add-catalog-records": "Create products, categories and attributes in WISEPIM. Preview up to 50 related records together.",
+  "analyze-commerce-performance": "Compare orders and sales by store and period using imported WISEPIM data.",
+  "assess-product-images": "Find missing product images and check image sizes and assignments in WISEPIM.",
+  "catalog-quality-audit": "Find missing product details and translations. Rank gaps using WISEPIM quality scores.",
+  "channel-readiness-review": "Check products against your sales channel requirements and flag gaps before export.",
+  "clean-catalog-data": "Clean up product text in bulk. Preview replacements, spacing and capitalization changes in WISEPIM.",
+  "enrich-from-research": "Use verified research to fill product details in WISEPIM while preserving manual edits.",
+  "enrich-from-supplier-documents": "Match supplier data to product fields using documents and rows already in WISEPIM.",
+  "enrich-product-content": "Write product descriptions, titles and SEO metadata using your WISEPIM prompts and settings.",
+  "manage-enrichment-prompts": "Review and update saved prompts and content settings in WISEPIM.",
+  "optimize-seo-performance": "Find products with low search click rates and plan SEO edits using stored Search Console and GA4 data.",
+  "organize-product-taxonomy": "Match products to categories and review families and attributes in WISEPIM.",
+  "prepare-product-translations": "Translate product content by language and field. Preview the scope and estimated WISEPIM credits first.",
+  "prioritize-catalog-opportunities": "Choose which products to improve first using search data and catalog quality gaps.",
+  "remediate-channel-issues": "Review reported channel issues and prepare product fixes in WISEPIM without publishing changes.",
+  "research-product-facts": "Research product specifications online and check sources for conflicts before editing WISEPIM records.",
+  "run-catalog-improvement-jobs": "Plan and track bulk jobs for missing fields, supplier data, images, categories and ad readiness in WISEPIM.",
+  "start-with-wisepim": "Set up WISEPIM, confirm your connected project and check your first catalog result."
+}

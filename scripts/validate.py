@@ -76,6 +76,19 @@ def runtime_payload(root):
     steps = contained_file(root, "claude/catalog-creation.md").read_text().strip()
     payload[CATALOG_CREATE] = (before + "\n" + steps + end + after).encode()
 
+    # Directory cards use the skill frontmatter. Keep the cross-host sources intact.
+    descriptions = json.loads(contained_file(root, "claude/skill-descriptions.json").read_text())
+    if not isinstance(descriptions, dict) or set(descriptions) != EXPECTED_SKILLS:
+        raise ValueError("Expected one directory description per skill")
+    for skill, description in descriptions.items():
+        name = f"skills/{skill}/SKILL.md"
+        if not isinstance(description, str) or not re.fullmatch(r"[A-Z][^\r\n]+", description) or ": " in description:
+            raise ValueError(f"Expected a single plain-text description for {skill}")
+        header, separator, body = payload[name].decode().partition("\n---\n")
+        if not separator or not re.fullmatch(rf"---\nname: {re.escape(skill)}\ndescription: [^\n]+", header):
+            raise ValueError(f"Unexpected skill metadata in {name}")
+        payload[name] = f"---\nname: {skill}\ndescription: {description}{separator}{body}".encode()
+
     for name, data in payload.items():
         validate_directory_text(name, data)
     return payload
