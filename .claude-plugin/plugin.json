@@ -1,7 +1,7 @@
 {
   "name": "wisepim",
-  "version": "0.4.0",
-  "description": "Set up WISEPIM, research product facts, enrich and translate content, and run bounded catalog workflows with configurable approval.",
+  "version": "0.5.0",
+  "description": "Set up WISEPIM, map supplier data, run enrichment and translations with existing budget controls, and review catalog changes.",
   "author": {
     "name": "WISEPIM",
     "url": "https://wisepim.com"
@@ -24,8 +24,5 @@
   "mcpServers": "./.mcp.json",
   "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://wisepim.com/privacy",
-  "displayName": "WISEPIM",
-  "supportUrl": "https://wisepim.com/contact",
-  "documentationUrl": "https://github.com/lldiegon/wisepim-claude-plugin#readme",
-  "termsOfServiceUrl": "https://wisepim.com/terms"
+  "displayName": "WISEPIM"
 }

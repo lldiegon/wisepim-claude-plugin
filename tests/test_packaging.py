@@ -46,6 +46,18 @@ class PackagingTests(unittest.TestCase):
         self.git("add", "skills")
         self.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "Synthetic fixture")
 
+    def test_rejects_misrouted_or_empty_workflow(self):
+        path = self.source / "skills/what-should-i-improve/SKILL.md"
+        source = path.read_text()
+        for invalid in (
+            source.replace("what-should-i-improve", "weekly-catalog-review") + "\nname: what-should-i-improve\n",
+            source.partition("\n---\n")[0] + "\n---\n",
+        ):
+            with self.subTest(invalid=invalid):
+                path.write_text(invalid)
+                with self.assertRaisesRegex(ValueError, "instructions or invalid skill frontmatter"):
+                    collect(self.source)
+
     def test_release_requires_committed_source(self):
         with self.assertRaisesRegex(ValueError, "clean reviewed Git commit"):
             sync(self.source, self.destination)
@@ -167,6 +179,92 @@ class PackagingTests(unittest.TestCase):
         manifest_path.write_text(json.dumps(manifest))
         with self.assertRaisesRegex(ValueError, "privacy policy URL"):
             validate(self.destination)
+
+    def test_unrecognized_manifest_fields_are_refused(self):
+        self.commit_source()
+        sync(self.source, self.destination)
+        manifest_path = self.destination / ".claude-plugin/plugin.json"
+        manifest = json.loads(manifest_path.read_text())
+        for field in ("supportUrl", "documentationUrl", "termsOfServiceUrl"):
+            with self.subTest(field=field):
+                manifest_path.write_text(json.dumps({**manifest, field: "https://wisepim.com"}))
+                with self.assertRaisesRegex(ValueError, f"Unrecognized plugin.json field.*{field}"):
+                    validate(self.destination)
+
+    def test_public_approval_guidance_matches_bundled_edit_and_rollback_skills(self):
+        required = {
+            "require_approval: false",
+            "can_apply: true",
+            "kind: edit",
+            "apply_tool: wisepim_apply_product_edits",
+            "credits: 0",
+            "recoverable_edit: true",
+        }
+        readme = (REPO / "README.md").read_text()
+        self.assertIn("Restorations always require signed-in approval", readme)
+        paths = [REPO / "README.md"]
+        for name in ("clean-catalog-data", "review-recent-changes", "enrich-product-content"):
+            paths.append(REPO / "skills" / name / "SKILL.md")
+        for path in paths:
+            with self.subTest(path=path):
+                text = path.read_text()
+                self.assertFalse(required - set(text.split("`")[1::2]))
+                self.assertIn("`wisepim_get_change`", text)
+
+    def test_budgeted_jobs_keep_preview_gates_and_host_prompts(self):
+        readme = " ".join((REPO / "README.md").read_text().split())
+        self.assertIn("`budget_controlled: true`", readme)
+        self.assertIn("Respect all host prompts", readme)
+        self.assertIn("each authorized batch", readme)
+        jobs = (REPO / "skills/run-catalog-improvement-jobs/SKILL.md").read_text()
+        for kind in ("fill_gaps", "missing_images", "supplier_sheet", "category_map", "ads_ready"):
+            self.assertIn(f"`{kind}`", jobs)
+            self.assertIn(f"`{kind}`", readme)
+        for name in (
+            "enrich-product-content",
+            "prepare-product-translations",
+            "research-product-facts",
+            "run-catalog-improvement-jobs",
+        ):
+            with self.subTest(skill=name):
+                text = (REPO / "skills" / name / "SKILL.md").read_text()
+                self.assertIn("`require_approval: false`", text)
+                self.assertIn("`can_apply: true`", text)
+                self.assertIn("`budget_controlled: true`", text)
+                self.assertIn("each authorized batch", text)
+                self.assertIn("host prompts", text)
+
+    def test_directory_readme_counts_only_prose(self):
+        sync(self.source, self.destination, allow_uncommitted=True)
+        readme = self.destination / "README.md"
+        for code in ("~~~sh\n" + "word " * 60 + "\n~~~", "```\n" + "word " * 60, "    " + "word " * 60):
+            with self.subTest(code=code[:5]):
+                readme.write_text("word " * 39 + "\n\n" + code)
+                with self.assertRaisesRegex(ValueError, "Directory README"):
+                    validate(self.destination, preview=True)
+        readme.write_text("word " * 40)
+        validate(self.destination, preview=True)
+
+    def test_review_size_thresholds_include_non_skill_files(self):
+        sync(self.source, self.destination, allow_uncommitted=True)
+        (self.destination / "LICENSE").write_text("a" * (256 * 1024))
+        with self.assertRaisesRegex(ValueError, "review threshold"):
+            validate(self.destination, preview=True)
+        folder = self.source / "skills/add-catalog-records"
+        for index in range(477):
+            (folder / f"note{index}.md").write_text("Example")
+        with self.assertRaisesRegex(ValueError, "512 files"):
+            sync(self.source, self.destination, allow_uncommitted=True)
+
+    def test_static_destination_must_be_verbatim(self):
+        sync(self.source, self.destination, allow_uncommitted=True)
+        path = self.destination / ".mcp.json"
+        config = json.loads(path.read_text())
+        for suffix in ("?", "#", "\n"):
+            config["mcpServers"]["wisepim"]["url"] = "https://wisepim.com/mcp" + suffix
+            path.write_text(json.dumps(config))
+            with self.assertRaisesRegex(ValueError, "MCP URL"):
+                validate(self.destination, preview=True)
 
     def test_mcp_headers_or_destination_changes_refused(self):
         self.commit_source()
