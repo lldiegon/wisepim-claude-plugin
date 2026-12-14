@@ -14,7 +14,7 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from sync_skills import collect, sync, EXPECTED_SKILLS
 from directory_policy import validate_directory_text
-from validate import ONBOARDING, validate, validate_installable
+from validate import CATALOG_CREATE, ONBOARDING, validate, validate_installable
 from build import build
 
 REPO = SCRIPTS.parent
@@ -31,7 +31,8 @@ class PackagingTests(unittest.TestCase):
             folder = self.source / "skills" / name
             folder.mkdir(parents=True)
             (folder / "SKILL.md").write_text(f"---\nname: {name}\ndescription: Test workflow.\n---\nSynthetic data only.\n")
-        shutil.copyfile(REPO / ONBOARDING, self.source / ONBOARDING)
+        for skill in (ONBOARDING, CATALOG_CREATE):
+            shutil.copyfile(REPO / skill, self.source / skill)
         self.destination = self.base / "plugin"
         self.destination.mkdir()
         for name in (".claude-plugin", "claude"):
@@ -173,6 +174,31 @@ class PackagingTests(unittest.TestCase):
         for term in ("wisepim_get_setup_status", "wisepim_list_projects", "can_apply", "require_approval",
                      "wisepim_start_enrichment", "wisepim_start_translation", "apply_tool", "change_id"):
             self.assertIn(term, onboarding)
+
+    def test_catalog_creation_uses_local_fields_and_preserves_approval_rules(self):
+        self.commit_source()
+        sync(self.source, self.destination)
+        original = (self.destination / CATALOG_CREATE).read_bytes()
+        with ZipFile(build(self.destination)) as archive:
+            skill = archive.read(CATALOG_CREATE).decode()
+        self.assertEqual((self.destination / CATALOG_CREATE).read_bytes(), original)
+        self.assertNotIn("://", skill)
+        self.assertNotIn("stores nothing", skill)
+        self.assertIn("saves a proposal", skill)
+        self.assertIn("1 to 50", skill)
+        for term in ("wisepim_preview_catalog_creates", "wisepim_apply_catalog_creates",
+                     "catalog:create", "apply_tool", "change_id", "require_approval", "can_apply",
+                     "products", "categories", "attribute-groups", "attributes", "value-code-sets",
+                     "code-set-values", "product-families", "family-attributes"):
+            self.assertIn(f"`{term}`", skill)
+
+    def test_changed_catalog_creation_boundary_requires_review(self):
+        source = self.source / CATALOG_CREATE
+        source.write_text(source.read_text().replace("This workflow only adds records.", "Changed scope."))
+        self.commit_source()
+        sync(self.source, self.destination)
+        with self.assertRaisesRegex(ValueError, "canonical catalog creation"):
+            build(self.destination)
 
     def test_changed_upstream_onboarding_requires_review(self):
         (self.source / ONBOARDING).write_text("---\nname: start-with-wisepim\ndescription: Changed.\n---\n")

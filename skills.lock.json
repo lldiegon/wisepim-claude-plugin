@@ -1,9 +1,11 @@
 {
   "formatVersion": 1,
   "repository": "https://github.com/lldiegon/wisepim-skills",
-  "commit": "6ffeed69ca5a8ff5be4a3c1adad0bf7f0d45f60e",
+  "commit": "feec087e087afd05519fe5c1423efccac1db0d74",
   "sourceDirty": false,
   "files": {
+    "skills/add-catalog-records/SKILL.md": "8d074a668011f49fff5c5a3598fe844eab2d02167c0513c87eff35860a886758",
+    "skills/add-catalog-records/agents/openai.yaml": "9f90987f5a0335bcb91cdbf37537221dc6495d2d313ba422496c073a791cd8d9",
     "skills/analyze-commerce-performance/SKILL.md": "ea63be0887f4fa2da8b91e4584f4b959dc503e7171bda8bafd93487d275f8ca6",
     "skills/analyze-commerce-performance/agents/openai.yaml": "9f90987f5a0335bcb91cdbf37537221dc6495d2d313ba422496c073a791cd8d9",
     "skills/assess-product-images/SKILL.md": "ae9d49e141a087d68ae9feb911478a2691ffa63e3b5226db26b35923208f54bf",
@@ -24,7 +26,7 @@
     "skills/manage-enrichment-prompts/agents/openai.yaml": "9f90987f5a0335bcb91cdbf37537221dc6495d2d313ba422496c073a791cd8d9",
     "skills/optimize-seo-performance/SKILL.md": "27aacbb40a7fbc29be4c78df2748090220b6932a662b76b6039e27c77e57434a",
     "skills/optimize-seo-performance/agents/openai.yaml": "9f90987f5a0335bcb91cdbf37537221dc6495d2d313ba422496c073a791cd8d9",
-    "skills/organize-product-taxonomy/SKILL.md": "ded4e21d314c2038afb951d2ca8a2a5a267c62f512ba7e0a44b8417ad36542be",
+    "skills/organize-product-taxonomy/SKILL.md": "9e12f5a8ca277955160c4cbf51c7c1318a9dd80dd7813baee2e6ee0bbf6955c0",
     "skills/organize-product-taxonomy/agents/openai.yaml": "9f90987f5a0335bcb91cdbf37537221dc6495d2d313ba422496c073a791cd8d9",
     "skills/prepare-product-translations/SKILL.md": "6851d390549377d5118ca79b5e492bc6f783e611f5dc6e90c4f36d32a759becd",
     "skills/prepare-product-translations/agents/openai.yaml": "9f90987f5a0335bcb91cdbf37537221dc6495d2d313ba422496c073a791cd8d9",

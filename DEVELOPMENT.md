@@ -25,8 +25,11 @@ root MCP configuration automatically. The listing icon is managed separately.
 
 The Claude version of the onboarding skill uses `claude/onboarding.md` for account
 and connection guidance and retains the canonical first-action and verification
-instructions. Review this boundary when updating the pinned skills. Other skills
-ship verbatim. Rebuild and include the generated folder with each release.
+instructions. For catalog creation, `claude/catalog-creation.md` supplies the
+proposal steps and field guide in place of external schema lookup. The project,
+duplicate checks and approval policy come from the pinned skill. Review both
+adaptations when syncing. Other skills ship verbatim. Rebuild and include
+the generated folder with each release.
 
 Run `claude plugin validate ./plugin --profile directory` with a current Claude
 Code release. Local validation cannot establish live OAuth or directory approval.

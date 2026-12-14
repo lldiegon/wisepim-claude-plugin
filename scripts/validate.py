@@ -12,6 +12,7 @@ from directory_policy import validate_directory_text
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_SKILLS = {
     'start-with-wisepim',
+    'add-catalog-records',
     'analyze-commerce-performance',
     'assess-product-images',
     'catalog-quality-audit',
@@ -46,6 +47,7 @@ ALLOWED_MANIFEST_KEYS = {
 
 
 ONBOARDING = "skills/start-with-wisepim/SKILL.md"
+CATALOG_CREATE = "skills/add-catalog-records/SKILL.md"
 
 
 def runtime_payload(root):
@@ -65,6 +67,15 @@ def runtime_payload(root):
         "the `require_approval` field of the setup status `execution_policy`",
     )
     payload[ONBOARDING] = (intro.rstrip() + "\n\n" + action).encode()
+
+    # Keep the canonical scope and approval rules around a self-contained field guide.
+    before, start, rest = payload[CATALOG_CREATE].decode().partition("\n2. Build one ordered proposal for ")
+    _, end, after = rest.partition("\n\nThis workflow only adds records.")
+    if not start or not end:
+        raise ValueError("Review updated canonical catalog creation instructions before packaging")
+    steps = contained_file(root, "claude/catalog-creation.md").read_text().strip()
+    payload[CATALOG_CREATE] = (before + "\n" + steps + end + after).encode()
+
     for name, data in payload.items():
         validate_directory_text(name, data)
     return payload

@@ -25,6 +25,22 @@ out of chat. Ask Claude to confirm the project before working with products.
   descriptions into another configured language. Show the language and
   estimated credits, then stop.”
 - “Which of these products lack images? Show the evidence for each finding.”
+- “Preview a new Shirts category and a product with SKU SHIRT-001 in that
+  category. Check for duplicates first and stop after the preview.”
+
+## Add products and catalog records
+
+You can create products, categories, attribute groups, attributes, option lists
+and values, product families and their attribute assignments. A proposal can
+contain up to 50 records. For example, a new product can use a category added
+earlier in the same proposal.
+
+Creating records requires separate `catalog:create` permission and a project
+role that allows each requested change. Reconnect and grant that permission
+if your existing connection lacks it. WISEPIM validates the batch and saves
+the proposal for review. When you ask to proceed and the approval policy
+allows it, WISEPIM creates all the records together or none of them. This
+workflow leaves existing records unchanged and does not publish to a store.
 
 ## Changes and costs
 

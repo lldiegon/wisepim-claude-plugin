@@ -1,7 +1,7 @@
 {
   "name": "wisepim",
-  "version": "0.3.5",
-  "description": "Review WISEPIM catalog quality, research product facts, and preview or run requested product edits, enrichment and translation.",
+  "version": "0.4.0",
+  "description": "Create WISEPIM products and catalog records, review data quality, research product facts, and preview edits, enrichment and translation.",
   "author": {
     "name": "WISEPIM",
     "url": "https://wisepim.com"
