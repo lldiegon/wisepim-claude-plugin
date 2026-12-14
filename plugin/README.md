@@ -9,15 +9,16 @@ WISEPIM settings.
 Explore interactive catalog, product and change views. Analyze available commerce
 and search performance, review image and taxonomy issues, and prepare supported catalog improvement jobs. Use the configured approval policy, then check actual progress and saved results.
 
-The plugin connects to your authorized WISEPIM project and combines a remote MCP
+The plugin connects to your authorized WISEPIM projects and combines a remote MCP
 connection with eighteen reusable skills maintained in the
 [public WISEPIM skills repository](https://github.com/lldiegon/wisepim-skills).
 
 ## Get the plugin
 
 [Open WISEPIM in Claude’s plugin directory](https://claude.ai/customize/plugins/id/08caa8fd-8eb1-48c2-a95c-4fdbddf2cb8d%40anthropic-plugin-directory?via=directory&utm_source=wisepim_github&utm_medium=referral&utm_campaign=claude_plugin&utm_content=plugin_readme_en)
-to install the plugin. Sign in to WISEPIM and choose a project to connect your
-catalog. For help, see the [Claude setup guide](https://docs.wisepim.com/en/integrations/claude).
+to install the plugin. Sign in to WISEPIM and choose one or more projects.
+Claude defaults to your active WISEPIM project when authorized. Name another
+selected project in your prompt to use it. Reconnect to add projects. For help, see the [Claude setup guide](https://docs.wisepim.com/en/integrations/claude).
 
 This source package targets `https://wisepim.com/mcp`. Version `0.4.0` includes
 eighteen skills for the matching 55-tool MCP service contract.
@@ -69,7 +70,7 @@ To test a local checkout instead, start Claude Code with this command.
 claude --plugin-dir /absolute/path/to/wisepim-claude-plugin/plugin
 ```
 
-Authenticate to WISEPIM when Claude requests it and select the project for the
+Authenticate to WISEPIM when Claude requests it and select the projects for the
 connection. The service uses predefined OAuth clients with S256 PKCE; it does
 not automatically register clients or accept a pasted API key.
 
@@ -86,7 +87,7 @@ The bundled remote server declares this public client configuration:
 
 Before it can connect, the service operator must register that client ID with
 exactly `http://localhost:8765/callback` as its redirect URI. It has no client
-secret; the selected project and permissions still require the user's consent.
+secret; the selected projects and permissions still require the user's consent.
 Only this registered callback is accepted, with no wildcard host, path or port.
 Keep port 8765 available while signing in. This loopback callback does not change
 the HTTPS MCP endpoint or issuer.
