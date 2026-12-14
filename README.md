@@ -13,14 +13,14 @@ The plugin connects to your authorized WISEPIM project and combines a remote MCP
 connection with eighteen reusable skills maintained in the
 [public WISEPIM skills repository](https://github.com/lldiegon/wisepim-skills).
 
-## Release status
+## Get the plugin
 
-This source package targets `https://wisepim.com/mcp`. The URL is a deployment
-contract, not evidence that the service is live or that this plugin has been
-approved by Anthropic. Live connection, OAuth, end-to-end workflow, and directory
-review must be verified before release.
-Version `0.4.0` includes eighteen skills for the matching 55-tool MCP service
-contract. Installing instructions alone does not connect an account.
+[Open WISEPIM in Claude’s plugin directory](https://claude.ai/customize/plugins/id/08caa8fd-8eb1-48c2-a95c-4fdbddf2cb8d%40anthropic-plugin-directory?via=directory&utm_source=wisepim_github&utm_medium=referral&utm_campaign=claude_plugin&utm_content=plugin_readme_en)
+to install the plugin. Sign in to WISEPIM and choose a project to connect your
+catalog. For help, see the [Claude setup guide](https://docs.wisepim.com/en/integrations/claude).
+
+This source package targets `https://wisepim.com/mcp`. Version `0.4.0` includes
+eighteen skills for the matching 55-tool MCP service contract.
 
 ## What you can do
 
@@ -62,7 +62,8 @@ Each durable preview identifies its matching `apply_tool` from thirteen declared
 
 ## Connect and use
 
-Install through the directory after approval, or test a local checkout with:
+After installing the plugin, start Claude Code and run `/mcp` to sign in.
+To test a local checkout instead, start Claude Code with this command.
 
 ```sh
 claude --plugin-dir /absolute/path/to/wisepim-claude-plugin/plugin
