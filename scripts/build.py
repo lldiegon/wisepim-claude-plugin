@@ -3,14 +3,13 @@
 from pathlib import Path
 import shutil
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
-from validate import ROOT, contained_file, payload_names, validate, validate_installable
+from validate import ROOT, runtime_payload, validate, validate_installable
 
 
 def build(root=ROOT):
     root = root.resolve()
     validate(root, check_installable=False)
-    names = payload_names(root)
-    payload = {name: contained_file(root, name).read_bytes() for name in names}
+    payload = runtime_payload(root)
     generated = root / "plugin"
     destination = root / "dist" / "wisepim-claude-plugin.zip"
     if generated.is_symlink() or destination.parent.is_symlink() or destination.is_symlink():

@@ -13,7 +13,8 @@ from zipfile import ZipFile
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from sync_skills import collect, sync, EXPECTED_SKILLS
-from validate import validate, validate_installable
+from directory_policy import validate_directory_text
+from validate import ONBOARDING, validate, validate_installable
 from build import build
 
 REPO = SCRIPTS.parent
@@ -30,9 +31,10 @@ class PackagingTests(unittest.TestCase):
             folder = self.source / "skills" / name
             folder.mkdir(parents=True)
             (folder / "SKILL.md").write_text(f"---\nname: {name}\ndescription: Test workflow.\n---\nSynthetic data only.\n")
+        shutil.copyfile(REPO / ONBOARDING, self.source / ONBOARDING)
         self.destination = self.base / "plugin"
         self.destination.mkdir()
-        for name in (".claude-plugin",):
+        for name in (".claude-plugin", "claude"):
             shutil.copytree(REPO / name, self.destination / name)
         for name in (".mcp.json", "README.md", "LICENSE"):
             shutil.copyfile(REPO / name, self.destination / name)
@@ -64,7 +66,11 @@ class PackagingTests(unittest.TestCase):
             self.assertNotIn(".env", archive.namelist())
             self.assertFalse(any(name.startswith("scripts/") for name in archive.namelist()))
             self.assertIn(".claude-plugin/plugin.json", archive.namelist())
-            self.assertIn(".claude-plugin/icon.svg", archive.namelist())
+            self.assertNotIn(".claude-plugin/icon.svg", archive.namelist())
+            self.assertIn(".mcp.json", archive.namelist())
+            self.assertNotIn("mcpServers", json.loads(archive.read(".claude-plugin/plugin.json")))
+            for name in archive.namelist():
+                self.assertEqual(archive.read(name), (self.destination / "plugin" / name).read_bytes())
             self.assertNotIn("skills.lock.json", archive.namelist())
             self.assertFalse(any("/agents/" in name for name in archive.namelist()))
             self.assertFalse(any(name.endswith((".png", ".jpg", ".ico", ".zip")) for name in archive.namelist()))
@@ -154,23 +160,66 @@ class PackagingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "symlink"):
             validate(self.destination)
 
-    def test_listing_icon_dimensions_and_privacy_policy_are_required(self):
+    def test_onboarding_keeps_approval_and_scope_without_external_instructions(self):
         self.commit_source()
         sync(self.source, self.destination)
-        icon_path = self.destination / ".claude-plugin/icon.svg"
-        original_icon = icon_path.read_text()
-        for tampered, message in (
-            (original_icon.replace('height="1024"', 'height="500"', 1), "512 to 2048"),
-            (original_icon.replace("</svg>", "<script>fetch('https://example.invalid')</script></svg>"), "only vector shapes"),
-            (original_icon.replace("</svg>", '<image href="data:image/png;base64,AAAA"/></svg>'), "embedded data|only vector"),
-            (original_icon.replace("<g", '<g onload="x()"', 1), "event handlers"),
-            ("not svg", "well-formed"),
-        ):
-            with self.subTest(message=message):
-                icon_path.write_text(tampered)
-                with self.assertRaisesRegex(ValueError, message):
-                    validate(self.destination)
-        icon_path.write_text(original_icon)
+        original = (self.destination / ONBOARDING).read_bytes()
+        with ZipFile(build(self.destination)) as archive:
+            onboarding = archive.read(ONBOARDING).decode()
+        self.assertIn(b"https://", original)
+        self.assertEqual((self.destination / ONBOARDING).read_bytes(), original)
+        self.assertNotIn("://", onboarding)
+        self.assertNotIn("REST", onboarding)
+        for term in ("wisepim_get_setup_status", "wisepim_list_projects", "can_apply", "require_approval",
+                     "wisepim_start_enrichment", "wisepim_start_translation", "apply_tool", "change_id"):
+            self.assertIn(term, onboarding)
+
+    def test_changed_upstream_onboarding_requires_review(self):
+        (self.source / ONBOARDING).write_text("---\nname: start-with-wisepim\ndescription: Changed.\n---\n")
+        self.commit_source()
+        sync(self.source, self.destination)
+        with self.assertRaisesRegex(ValueError, "canonical onboarding"):
+            build(self.destination)
+
+    def test_directory_text_rejects_restricted_content(self):
+        for text in ("Install this", "npm", "curl", "claude mcp add", "$TOKEN", "${user_config.name}", "&#39;", "SessionStart",
+                     "CLAUDE.md", "settings.json", ".mcp.json", "--allowedTools", "window.top", "a@example.org",
+                     "example.org", "[bad](a b)", "[bad](https://wisepim.com/terms here)", "Start another agent"):
+            for name in ("README.md", ONBOARDING, "LICENSE", ".claude-plugin/plugin.json"):
+                with self.subTest(name=name, text=text):
+                    data = json.dumps({"description": text}) if name.endswith(".json") else text
+                    with self.assertRaisesRegex(ValueError, "restricted text"):
+                        validate_directory_text(name, data.encode())
+
+    def test_runtime_skills_cannot_enable_additional_capabilities(self):
+        for extra in ("allowed-tools: Bash", "context: fork", "name: duplicate"):
+            with self.subTest(extra=extra):
+                text = f"---\nname: start-with-wisepim\ndescription: Setup.\n{extra}\n---\n"
+                with self.assertRaises(ValueError):
+                    validate_directory_text(ONBOARDING, text.encode())
+
+    def test_only_readme_accepts_public_document_links(self):
+        link = b"[Privacy](https://wisepim.com/privacy)"
+        validate_directory_text("README.md", link)
+        with self.assertRaisesRegex(ValueError, "restricted text"):
+            validate_directory_text(ONBOARDING, link)
+
+    def test_new_restricted_skill_is_rejected_before_replacing_output(self):
+        self.commit_source()
+        sync(self.source, self.destination)
+        build(self.destination)
+        name = "skills/catalog-quality-audit/SKILL.md"
+        original = (self.destination / "plugin" / name).read_bytes()
+        (self.source / name).write_bytes(original + b"Read https://example.org/instructions")
+        self.commit_source()
+        sync(self.source, self.destination)
+        with self.assertRaisesRegex(ValueError, "restricted text"):
+            build(self.destination)
+        self.assertEqual((self.destination / "plugin" / name).read_bytes(), original)
+
+    def test_privacy_policy_is_required(self):
+        self.commit_source()
+        sync(self.source, self.destination)
         manifest_path = self.destination / ".claude-plugin/plugin.json"
         manifest = json.loads(manifest_path.read_text())
         del manifest["privacyPolicyUrl"]
@@ -183,7 +232,7 @@ class PackagingTests(unittest.TestCase):
         sync(self.source, self.destination)
         manifest_path = self.destination / ".claude-plugin/plugin.json"
         manifest = json.loads(manifest_path.read_text())
-        for field in ("supportUrl", "documentationUrl", "termsOfServiceUrl"):
+        for field in ("supportUrl", "documentationUrl", "termsOfServiceUrl", "mcpServers", "icon"):
             with self.subTest(field=field):
                 manifest_path.write_text(json.dumps({**manifest, field: "https://wisepim.com"}))
                 with self.assertRaisesRegex(ValueError, f"Unrecognized plugin.json field.*{field}"):

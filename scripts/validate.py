@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
-from xml.etree import ElementTree
+
+from directory_policy import validate_directory_text
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_SKILLS = {
@@ -29,9 +30,7 @@ EXPECTED_SKILLS = {
     'run-catalog-improvement-jobs',
 }
 
-# Claude Code plugin manifest fields this package uses, plus the two listing
-# fields only the plugin directory reads (icon, privacyPolicyUrl). Anything else
-# is reported by directory policy as an unrecognized field and blocks publishing.
+# Claude discovers the default MCP configuration at the package root.
 ALLOWED_MANIFEST_KEYS = {
     "name",
     "version",
@@ -42,54 +41,33 @@ ALLOWED_MANIFEST_KEYS = {
     "repository",
     "license",
     "keywords",
-    "mcpServers",
-    "icon",
     "privacyPolicyUrl",
 }
 
 
-def payload_names(root):
-    """Runtime files only. The directory's security scan must be able to read
-    everything shipped, and installers need nothing else: skills.lock.json is
-    build provenance and skills/*/agents/ holds other hosts' metadata, so both
-    stay at the repository root."""
-    names = [".claude-plugin/plugin.json", ".claude-plugin/icon.svg", ".mcp.json", "LICENSE", "README.md"]
-    names.extend(
-        path.relative_to(root).as_posix()
-        for path in (root / "skills").rglob("*")
-        if path.is_file() and path.relative_to(root).parts[2:3] != ("agents",)
+ONBOARDING = "skills/start-with-wisepim/SKILL.md"
+
+
+def runtime_payload(root):
+    """Package only the public runtime files and the expected skill entry points."""
+    names = [".claude-plugin/plugin.json", ".mcp.json", "LICENSE", "README.md"]
+    names.extend(f"skills/{skill}/SKILL.md" for skill in EXPECTED_SKILLS)
+    payload = {name: contained_file(root, name).read_bytes() for name in sorted(names)}
+
+    # The upstream introduction covers multiple hosts and standalone REST.
+    # Keep the shared first-action rules and fail if that boundary changes.
+    intro = contained_file(root, "claude/onboarding.md").read_text()
+    _, marker, remainder = payload[ONBOARDING].decode().partition("For the first content improvement through MCP,")
+    if not marker:
+        raise ValueError("Review updated canonical onboarding instructions before packaging")
+    action = (marker + remainder).replace(
+        "`execution_policy.require_approval` in setup status",
+        "the `require_approval` field of the setup status `execution_policy`",
     )
-    return sorted(names)
-
-
-SVG_NS = "{http://www.w3.org/2000/svg}"
-SVG_ALLOWED_ELEMENTS = {"svg", "g", "path", "linearGradient", "radialGradient", "stop", "defs", "title", "desc"}
-
-
-def validate_icon(data):
-    """A plain vector SVG keeps the listing icon readable to the security scan."""
-    if len(data) >= 256 * 1024:
-        raise ValueError("Directory icon must be an SVG below 256 KiB")
-    text = data.decode("utf-8")
-    if re.search(r"<!|<\?xml-stylesheet|base64|javascript:", text, re.IGNORECASE):
-        raise ValueError("Directory icon must be a plain SVG without DOCTYPE, stylesheets or embedded data")
-    try:
-        svg = ElementTree.fromstring(text)
-    except ElementTree.ParseError as error:
-        raise ValueError("Directory icon must be well-formed SVG") from error
-    if svg.tag != SVG_NS + "svg":
-        raise ValueError("Directory icon must be an SVG document")
-    for element in svg.iter():
-        name = element.tag.removeprefix(SVG_NS)
-        if name not in SVG_ALLOWED_ELEMENTS:
-            raise ValueError(f"Directory icon must contain only vector shapes, not <{name}>")
-        for attribute in element.attrib:
-            local = attribute.rsplit("}", 1)[-1]
-            if local.lower().startswith("on") or local == "href":
-                raise ValueError("Directory icon must not contain event handlers or links")
-    width, height = svg.get("width"), svg.get("height")
-    if width != height or not (width or "").isdigit() or not 512 <= int(width) <= 2048:
-        raise ValueError("Directory icon must be square, 512 to 2048 pixels")
+    payload[ONBOARDING] = (intro.rstrip() + "\n\n" + action).encode()
+    for name, data in payload.items():
+        validate_directory_text(name, data)
+    return payload
 
 
 def contained_file(root, name):
@@ -113,7 +91,7 @@ def validate_installable(root=ROOT):
     generated = root / "plugin"
     if generated.is_symlink() or not generated.is_dir():
         raise ValueError("Generated plugin/ must be a real directory; run scripts/build.py")
-    expected = set(payload_names(root))
+    expected = runtime_payload(root)
     actual = set()
     for path in generated.rglob("*"):
         if path.is_symlink():
@@ -121,9 +99,9 @@ def validate_installable(root=ROOT):
         if path.is_file():
             name = path.relative_to(generated).as_posix()
             actual.add(name)
-            if name not in expected or contained_file(generated, name).read_bytes() != contained_file(root, name).read_bytes():
+            if name not in expected or contained_file(generated, name).read_bytes() != expected[name]:
                 raise ValueError(f"Generated plugin/ payload differs from its source: {name}")
-    if actual != expected:
+    if actual != expected.keys():
         raise ValueError("Generated plugin/ is incomplete; run scripts/build.py")
     return len(actual)
 
@@ -150,15 +128,10 @@ def validate(root=ROOT, preview=False, check_installable=True):
         raise ValueError(f"Unrecognized plugin.json field(s) block directory publishing: {', '.join(unknown)}")
     if manifest.get("name") != "wisepim" or not re.fullmatch(r"\d+\.\d+\.\d+", manifest.get("version", "")):
         raise ValueError("Expected wisepim identity and explicit semantic version")
-    if manifest.get("mcpServers") != "./.mcp.json":
-        raise ValueError("Expected a contained MCP configuration path")
     if manifest.get("license") != "MIT" or not (root / "LICENSE").is_file():
         raise ValueError("Public package needs its MIT license")
     if manifest.get("privacyPolicyUrl") != "https://wisepim.com/privacy":
         raise ValueError("Directory privacy policy URL is required")
-    if manifest.get("icon") != "./.claude-plugin/icon.svg":
-        raise ValueError("Directory icon must be the bundled SVG")
-    validate_icon(contained_file(root, ".claude-plugin/icon.svg").read_bytes())
     config = json.loads((root / ".mcp.json").read_text())
     if set(config) != {"mcpServers"} or set(config["mcpServers"]) != {"wisepim"}:
         raise ValueError("Exactly one declared WISEPIM destination is allowed")
@@ -206,6 +179,8 @@ def validate(root=ROOT, preview=False, check_installable=True):
         raise ValueError("Directory README is too short")
     if check_installable and (root / "plugin").exists():
         validate_installable(root)
+    else:
+        runtime_payload(root)
     return len(actual)
 
 
