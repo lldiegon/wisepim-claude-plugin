@@ -14,11 +14,7 @@ Establish the one authorized project with `wisepim_list_projects`. Use only tool
 
 Every estimate/preview request requires 1–500 distinct `product_ids`, a 1–500 character `summary` and integer `max_credits` from 0 through 100000. Optional fields are specific to each declared schema. Gap filling and supplier completion can expose typed attribute/research/variant/decode/category/image-verification options; image retrieval exposes its own research/variant/image-verification options. Category mapping uses typed source/target tree references and mapping thresholds. Ad preparation uses typed fixes, identifiers, title controls, exclusions and per-shop channels. Preserve native settings and permission validation; do not invent an unsupported option.
 
-A planning-only gap-filling request has this shape (synthetic product ID):
-
-```json
-{"request":{"product_ids":[101],"summary":"Estimate missing-field completion for this selected product","max_credits":5}}
-```
+For example, to estimate gap filling for fictional product 101, include only that ID in `product_ids`, describe the missing fields in `summary` and set `max_credits` to 5. Use the estimate tool only.
 
 Use these separate declared tools; an unavailable family is unavailable, not permission to substitute another operation.
 

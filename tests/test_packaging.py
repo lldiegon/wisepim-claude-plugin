@@ -232,6 +232,27 @@ class PackagingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "canonical onboarding"):
             build(self.destination)
 
+    def test_directory_rejects_fenced_examples_even_without_shell_commands(self):
+        for fence in ("```json", "```", "  ~~~~text", "> ```yaml"):
+            with self.subTest(fence=fence), self.assertRaisesRegex(ValueError, "restricted text"):
+                validate_directory_text("README.md", f"Example\n\n{fence}\n{{}}\n".encode())
+
+    def test_job_example_is_prose_and_surrounding_instructions_are_preserved(self):
+        name = "skills/run-catalog-improvement-jobs/SKILL.md"
+        original = (REPO / name).read_text()
+        (self.source / name).write_text(original)
+        self.commit_source()
+        sync(self.source, self.destination)
+        with ZipFile(build(self.destination)) as archive:
+            body = archive.read(name).decode().split("\n---\n", 1)[1]
+        before, example = original.split("\n---\n", 1)[1].split("A planning-only gap-filling request")
+        after = example.split("\n```\n", 1)[1]
+        self.assertTrue(body.startswith(before))
+        self.assertTrue(body.endswith(after))
+        self.assertNotIn("```", body)
+        self.assertIn("product 101", body[len(before):-len(after)])
+        self.assertEqual((self.destination / name).read_text(), original)
+
     def test_directory_text_rejects_restricted_content(self):
         for text in ("Install this", "npm", "curl", "claude mcp add", "$TOKEN", "${user_config.name}", "&#39;", "SessionStart",
                      "CLAUDE.md", "settings.json", ".mcp.json", "--allowedTools", "window.top", "a@example.org",

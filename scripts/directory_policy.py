@@ -13,8 +13,8 @@ RESTRICTED = re.compile(
     r"SubagentStop|hooks?|subagents?|agents?)\b"
     r"|\bclaude\s+(?:mcp|plugin)\s+(?:add|remove|enable|disable)\b"
     r"|(?:\.mcp|settings(?:\.local)?|\.?credentials|plugin|marketplace)\.json\b"
-    r"|\b(?:CLAUDE|AGENTS)\.md\b|\.env\b|--[a-z]|\$|&#|\x00|<!--|<script\b|^```(?:shell|console|cmd|ps1)",
-    re.IGNORECASE | re.MULTILINE,
+    r"|\b(?:CLAUDE|AGENTS)\.md\b|\.env\b|--[a-z]|\$|&#|\x00|<!--|<script\b|`{3}|~{3}",
+    re.IGNORECASE,
 )
 ADDRESS = re.compile(
     r"://|@|\b[\w-]+\.[a-z][\w-]*\b|\b(?:\d{1,3}\.){3}\d{1,3}\b|\]\s*\(",

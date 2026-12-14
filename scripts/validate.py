@@ -48,6 +48,7 @@ ALLOWED_MANIFEST_KEYS = {
 
 ONBOARDING = "skills/start-with-wisepim/SKILL.md"
 CATALOG_CREATE = "skills/add-catalog-records/SKILL.md"
+CATALOG_JOBS = "skills/run-catalog-improvement-jobs/SKILL.md"
 
 
 def runtime_payload(root):
@@ -75,6 +76,20 @@ def runtime_payload(root):
         raise ValueError("Review updated canonical catalog creation instructions before packaging")
     steps = contained_file(root, "claude/catalog-creation.md").read_text().strip()
     payload[CATALOG_CREATE] = (before + "\n" + steps + end + after).encode()
+
+    # Only adapt the known synthetic example. Any new code fences fail validation below.
+    example = """A planning-only gap-filling request has this shape (synthetic product ID):
+
+```json
+{"request":{"product_ids":[101],"summary":"Estimate missing-field completion for this selected product","max_credits":5}}
+```"""
+    payload[CATALOG_JOBS] = payload[CATALOG_JOBS].replace(
+        example.encode(),
+        b"For example, to estimate gap filling for fictional product 101, include only that ID in "
+        b"`product_ids`, describe the missing fields in `summary` and set `max_credits` to 5. "
+        b"Use the estimate tool only.",
+        1,
+    )
 
     # Directory cards use the skill frontmatter. Keep the cross-host sources intact.
     descriptions = json.loads(contained_file(root, "claude/skill-descriptions.json").read_text())
