@@ -10,31 +10,67 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_REPOSITORY = "https://github.com/lldiegon/wisepim-skills"
 EXPECTED_SKILLS = {
-    'start-with-wisepim',
     'add-catalog-records',
     'analyze-commerce-performance',
     'assess-product-images',
+    'automate-catalog-work',
     'catalog-quality-audit',
     'channel-readiness-review',
     'clean-catalog-data',
     'enrich-from-research',
     'enrich-from-supplier-documents',
     'enrich-product-content',
+    'expand-to-new-market',
+    'fix-my-product-feed',
+    'launch-on-marketplace',
+    'learn-my-brand',
     'manage-enrichment-prompts',
+    'measure-enrichment-results',
+    'migrate-to-wisepim',
+    'onboard-my-supplier',
+    'optimize-my-bestsellers',
     'optimize-seo-performance',
     'organize-product-taxonomy',
     'prepare-product-translations',
     'prioritize-catalog-opportunities',
     'remediate-channel-issues',
     'research-product-facts',
+    'review-recent-changes',
     'run-catalog-improvement-jobs',
+    'start-with-wisepim',
+    'weekly-catalog-review',
+    'what-should-i-improve',
 }
+
+
+# Claude holds larger submissions for manual inspection. Keep release builds
+# inside the automated review limits, including the files outside skills/.
+STATIC_FILES = (".claude-plugin/plugin.json", ".mcp.json", "LICENSE", "README.md")
+TEXT_LIMIT = 256 * 1024
+
+
+def check_payload_count(skill_files):
+    if len(STATIC_FILES) + len(skill_files) > 512:
+        raise ValueError("Directory review threshold exceeded: 512 files including static assets")
 
 
 def git(source, *args):
     return subprocess.run(
         ["git", "-C", str(source), *args], check=True, capture_output=True, text=True
     ).stdout.strip()
+
+
+def check_workflow(name, text):
+    # The canonical skills use a plain single-line name and description.
+    header, separator, body = text.partition("\n---\n")
+    if (
+        not separator
+        or not header.startswith("---\n")
+        or [line for line in header.splitlines() if line.startswith("name:")] != [f"name: {name}"]
+        or not any(line.startswith("description: ") and line.removeprefix("description: ").strip() for line in header.splitlines())
+        or not body.strip()
+    ):
+        raise ValueError(f"Missing instructions or invalid skill frontmatter: {name}")
 
 
 def collect(source):
@@ -56,14 +92,16 @@ def collect(source):
         if path.suffix != ".md" and parts[2:] != ("agents", "openai.yaml"):
             raise ValueError(f"Unsupported skill file: {relative}")
         data = path.read_bytes()
-        data.decode("utf-8")
-        if len(data) > 256 * 1024:
+        text = data.decode("utf-8")
+        if len(data) >= TEXT_LIMIT:
             raise ValueError(f"Skill file exceeds directory review threshold: {relative}")
         payload[relative] = data
         if parts[2:] == ("SKILL.md",):
+            check_workflow(parts[1], text)
             found.add(parts[1])
     if found != EXPECTED_SKILLS:
         raise ValueError(f"Expected exactly {sorted(EXPECTED_SKILLS)}")
+    check_payload_count(payload)
     return payload
 
 

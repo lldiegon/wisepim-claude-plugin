@@ -1,7 +1,7 @@
 {
   "name": "wisepim",
-  "version": "0.4.2",
-  "description": "Find missing product data, enrich descriptions and translate your catalog in WISEPIM. Preview changes before you save them.",
+  "version": "0.5.0",
+  "description": "Find bestsellers with missing product data, draft descriptions and translate listings in WISEPIM. Preview changes in Claude.",
   "author": {
     "name": "WISEPIM",
     "url": "https://wisepim.com"

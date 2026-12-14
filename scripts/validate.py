@@ -5,32 +5,11 @@ import hashlib
 import json
 from pathlib import Path
 import re
-from urllib.parse import urlsplit
 
 from directory_policy import validate_directory_text
+from sync_skills import EXPECTED_SKILLS, STATIC_FILES, TEXT_LIMIT, check_payload_count, check_workflow
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_SKILLS = {
-    'start-with-wisepim',
-    'add-catalog-records',
-    'analyze-commerce-performance',
-    'assess-product-images',
-    'catalog-quality-audit',
-    'channel-readiness-review',
-    'clean-catalog-data',
-    'enrich-from-research',
-    'enrich-from-supplier-documents',
-    'enrich-product-content',
-    'manage-enrichment-prompts',
-    'optimize-seo-performance',
-    'organize-product-taxonomy',
-    'prepare-product-translations',
-    'prioritize-catalog-opportunities',
-    'remediate-channel-issues',
-    'research-product-facts',
-    'run-catalog-improvement-jobs',
-}
-
 # Claude discovers the default MCP configuration at the package root.
 ALLOWED_MANIFEST_KEYS = {
     "name",
@@ -53,21 +32,22 @@ CATALOG_JOBS = "skills/run-catalog-improvement-jobs/SKILL.md"
 
 def runtime_payload(root):
     """Package only the public runtime files and the expected skill entry points."""
-    names = [".claude-plugin/plugin.json", ".mcp.json", "LICENSE", "README.md"]
+    names = list(STATIC_FILES)
     names.extend(f"skills/{skill}/SKILL.md" for skill in EXPECTED_SKILLS)
     payload = {name: contained_file(root, name).read_bytes() for name in sorted(names)}
 
     # The upstream introduction covers multiple hosts and standalone REST.
     # Keep the shared first-action rules and fail if that boundary changes.
     intro = contained_file(root, "claude/onboarding.md").read_text()
-    _, marker, remainder = payload[ONBOARDING].decode().partition("For the first content improvement through MCP,")
-    if not marker:
+    prefix, heading, rest = payload[ONBOARDING].decode().partition("# Get started with WISEPIM")
+    _, marker, remainder = rest.partition("## Reach the first useful result")
+    if not heading or not marker:
         raise ValueError("Review updated canonical onboarding instructions before packaging")
     action = (marker + remainder).replace(
         "`execution_policy.require_approval` in setup status",
         "the `require_approval` field of the setup status `execution_policy`",
     )
-    payload[ONBOARDING] = (intro.rstrip() + "\n\n" + action).encode()
+    payload[ONBOARDING] = (prefix + intro.rstrip() + "\n\n" + action).encode()
 
     # Keep the canonical scope and approval rules around a self-contained field guide.
     before, start, rest = payload[CATALOG_CREATE].decode().partition("\n2. Build one ordered proposal for ")
@@ -77,7 +57,7 @@ def runtime_payload(root):
     steps = contained_file(root, "claude/catalog-creation.md").read_text().strip()
     payload[CATALOG_CREATE] = (before + "\n" + steps + end + after).encode()
 
-    # Only adapt the known synthetic example. Any new code fences fail validation below.
+    # Only adapt the known synthetic examples. Any new code fences fail validation below.
     example = """A planning-only gap-filling request has this shape (synthetic product ID):
 
 ```json
@@ -91,20 +71,50 @@ def runtime_payload(root):
         1,
     )
 
+    name = "skills/automate-catalog-work/SKILL.md"
+    payload[name] = payload[name].replace(
+        b"""Example input to `wisepim_preview_workflow`:
+
+```json
+{"proposal":{"intent":"create_draft","draft":{"name":"Review new products","trigger":"afterImport","newOnly":true,"importType":"csv","steps":["fill","review","notify"]}}}
+```""",
+        b"For example, preview a workflow with intent `create_draft`. Name the draft Review new products, set the trigger to `afterImport`, `newOnly` to true and `importType` to `csv`. Order the steps as `fill`, `review`, then `notify`.",
+        1,
+    )
+    name = "skills/onboard-my-supplier/SKILL.md"
+    payload[name] = payload[name].replace(
+        b"""Example mapping input for two synthetic records, preserving an identifier as text:
+
+```json
+{"request":{"sheet":{"headers":["Article","Label"],"rows":[["0012","Oak desk"],["0013","Desk lamp"]]},"mapping":{"Article":"sku","Label":"name"}}}
+```""",
+        b"For example, map the Article column to `sku` and Label to `name`. Keep the fictional SKU values 0012 for Oak desk and 0013 for Desk lamp as text so the leading zeros survive.",
+        1,
+    )
+    audit = "skills/catalog-quality-audit/SKILL.md"
+    payload[audit] = payload[audit].replace(b"as `request.filter_ref`", b"as `filter_ref` in the `request`")
+    launch = "skills/launch-on-marketplace/SKILL.md"
+    payload[launch] = payload[launch].replace(
+        b"Share only a returned signed-in download link when available.",
+        b"Share only the returned signed-in link to retrieve the file, when available.",
+    )
+
     # Directory cards use the skill frontmatter. Keep the cross-host sources intact.
     descriptions = json.loads(contained_file(root, "claude/skill-descriptions.json").read_text())
     if not isinstance(descriptions, dict) or set(descriptions) != EXPECTED_SKILLS:
         raise ValueError("Expected one directory description per skill")
     for skill, description in descriptions.items():
         name = f"skills/{skill}/SKILL.md"
-        if not isinstance(description, str) or not re.fullmatch(r"[A-Z][^\r\n]+", description) or ": " in description:
-            raise ValueError(f"Expected a single plain-text description for {skill}")
+        if not isinstance(description, str) or not re.fullmatch(r"[A-Z][^\r\n]{1,59}", description) or ": " in description:
+            raise ValueError(f"Expected a plain-text description of at most 60 characters for {skill}")
         header, separator, body = payload[name].decode().partition("\n---\n")
         if not separator or not re.fullmatch(rf"---\nname: {re.escape(skill)}\ndescription: [^\n]+", header):
             raise ValueError(f"Unexpected skill metadata in {name}")
         payload[name] = f"---\nname: {skill}\ndescription: {description}{separator}{body}".encode()
 
     for name, data in payload.items():
+        if len(data) >= TEXT_LIMIT:
+            raise ValueError(f"File exceeds review threshold: {name}")
         validate_directory_text(name, data)
     return payload
 
@@ -155,6 +165,24 @@ def has_private_review_metadata(value):
     return False
 
 
+def readme_word_count(text):
+    """Count prose outside fenced and indented Markdown code blocks."""
+    fence = None
+    count = 0
+    for line in text.expandtabs(4).splitlines():
+        if line.startswith("    "):
+            continue
+        stripped = line.strip()
+        if fence:
+            if len(stripped) >= len(fence) and set(stripped) == {fence[0]}:
+                fence = None
+        elif opening := re.match(r"`{3,}|~{3,}", stripped):
+            fence = opening.group()
+        else:
+            count += sum(any(char.isalnum() for char in word) for word in stripped.split())
+    return count
+
+
 def validate(root=ROOT, preview=False, check_installable=True):
     root = root.resolve()
     for name in (".claude-plugin/plugin.json", ".mcp.json", "README.md", "LICENSE", "skills.lock.json"):
@@ -184,8 +212,7 @@ def validate(root=ROOT, preview=False, check_installable=True):
         or type(oauth.get("callbackPort")) is not int
     ):
         raise ValueError("Expected predefined Claude Code OAuth client and fixed callback port; no secrets")
-    url = urlsplit(server["url"])
-    if url.scheme != "https" or url.netloc != "wisepim.com" or url.path != "/mcp" or url.query or url.fragment:
+    if server["url"] != "https://wisepim.com/mcp":
         raise ValueError("MCP URL must exactly match the frontend resource audience https://wisepim.com/mcp")
     lock = json.loads((root / "skills.lock.json").read_text())
     if lock.get("formatVersion") != 1 or lock.get("repository") != "https://github.com/lldiegon/wisepim-skills":
@@ -205,16 +232,15 @@ def validate(root=ROOT, preview=False, check_installable=True):
         if path.name == "SKILL.md":
             skill = path.parent.name
             found.add(skill)
-            body = path.read_text()
-            if not body.startswith("---\n") or "\ndescription:" not in body.split("\n---", 1)[0]:
-                raise ValueError(f"Missing skill frontmatter in {name}")
+            check_workflow(skill, path.read_text())
+    check_payload_count(actual)
     if found != EXPECTED_SKILLS or actual != lock.get("files"):
         raise ValueError("Copied skills differ from source lock or expected skill set")
     if (root / "skills").is_symlink():
         raise ValueError("Root skills directory must not be a symlink")
     if any(key in manifest for key in ("hooks", "settings", "agents", "commands")):
         raise ValueError("Unexpected runtime component requires explicit review")
-    if len((root / "README.md").read_text().split()) < 40:
+    if readme_word_count((root / "README.md").read_text()) < 40:
         raise ValueError("Directory README is too short")
     if check_installable and (root / "plugin").exists():
         validate_installable(root)

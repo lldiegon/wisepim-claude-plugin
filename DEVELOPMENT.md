@@ -27,12 +27,13 @@ The Claude version of the onboarding skill uses `claude/onboarding.md` for accou
 and connection guidance and retains the canonical first-action and verification
 instructions. For catalog creation, `claude/catalog-creation.md` supplies the
 proposal steps and field guide in place of external schema lookup. The project,
-duplicate checks and approval policy come from the pinned skill. The catalog job
-skill presents the synthetic estimate example in prose. Fenced code blocks,
+duplicate checks and approval policy come from the pinned skill. The catalog job,
+supplier onboarding and automation examples use prose. The audit and launch
+guides spell out the selection field and signed-in file link in plain text. Fenced code blocks,
 including JSON examples, can block directory updates. Review these adaptations
 when syncing. The directory uses the descriptions in
 `claude/skill-descriptions.json` for all skills. Keep each description on one
-line and put the primary action first. Other skill bodies ship verbatim.
+line within 60 characters and put the primary action first. Other skill bodies ship verbatim.
 Rebuild and include the generated folder with each release.
 
 Run `claude plugin validate ./plugin --profile directory` with a current Claude
